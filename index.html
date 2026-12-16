@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="architecture">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Q4 系統架構與效能評估報告 - 內部技術文件檢視系統">
+  <meta name="theme-color" content="#2563eb">
+  <title>Q4 系統架構與效能評估報告 - 內部文件</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Subtle authentic top document bar (read-only disguise) -->
+  <header class="doc-topbar" id="doc-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-breadcrumb" id="topbar-breadcrumb">
+        <span class="crumb-space">Engineering</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-space">Architecture</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-current" id="topbar-title">Q4 系統架構與效能評估報告</span>
+      </div>
+      <div class="topbar-meta" id="topbar-meta">
+        <span class="meta-badge" id="topbar-badge">INTERNAL ONLY</span>
+        <span class="meta-divider">·</span>
+        <span class="meta-text" id="topbar-updated">v4.12 · Last synced just now</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <div class="workspace-shell" id="workspace-shell">
+    <!-- Left Sidebar: Dynamic Fake TOC (desktop visible, auto-collapses on narrow screens) -->
+    <aside class="toc-sidebar" id="toc-sidebar" aria-label="文件大綱">
+      <div class="toc-sticky">
+        <div class="toc-header">
+          <span class="toc-label" id="toc-label">ON THIS PAGE</span>
+        </div>
+        <nav class="toc-nav" id="toc-list" aria-label="章節目錄"></nav>
+      </div>
+    </aside>
+
+    <!-- Main Document Canvas -->
+    <main class="doc-main" id="doc-main">
+      <article class="doc-article" id="doc-article">
+        <header class="doc-hero" id="doc-hero">
+          <div class="doc-hero-eyebrow" id="doc-hero-eyebrow">RFC-2026-Q4 · INFRASTRUCTURE REVIEW</div>
+          <h1 class="doc-hero-title" id="doc-hero-title">Q4 系統架構與核心服務效能評估報告</h1>
+          <div class="doc-hero-meta" id="doc-hero-meta">
+            <span>維護團隊：Platform Core SRE</span>
+            <span>文件編號：DOC-INF-4092</span>
+            <span>機密等級：內部限閱</span>
+          </div>
+        </header>
+
+        <!-- Dynamic infinite / looping content container -->
+        <div class="doc-content" id="doc-content"></div>
+      </article>
+    </main>
+  </div>
+
+  <!-- Minimalist Stealth Status Dot (6px visual dot, 0.35 opacity) -->
+  <button
+    type="button"
+    class="stealth-dot-trigger"
+    id="stealth-dot-trigger"
+    aria-label="開啟閱讀器設定面板"
+    title=""
+  >
+    <span class="stealth-dot state-reading" id="stealth-dot"></span>
+  </button>
+
+  <!-- Hidden Settings Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+  <aside
+    class="settings-drawer"
+    id="settings-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="閱讀引擎設定"
+    aria-hidden="true"
+  >
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <h2 class="drawer-title">閱讀終端設定</h2>
+        <div class="drawer-status-line">
+          <span class="status-pill" id="drawer-state-pill">巡航中</span>
+          <span class="status-meta" id="drawer-wakelock-status">防休眠：待命</span>
+          <span class="status-meta" id="drawer-dom-count">區塊：0</span>
+        </div>
+      </div>
+      <button type="button" class="drawer-close" id="drawer-close-btn" aria-label="關閉設定面板">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Playback Controls -->
+      <section class="drawer-group">
+        <div class="group-header">
+          <span class="group-title">滾動速度倍率</span>
+          <span class="speed-readout" id="speed-readout">1.0x</span>
+        </div>
+        <input
+          type="range"
+          id="speed-slider"
+          class="drawer-range"
+          min="0.5"
+          max="2.0"
+          step="0.1"
+          value="1.0"
+          aria-label="閱讀速度倍率"
+        >
+        <div class="range-ticks">
+          <span>0.5x 慢速</span>
+          <span>1.0x 標準</span>
+          <span>2.0x 速讀</span>
+        </div>
+        <div class="drawer-inline-actions">
+          <button type="button" class="btn-secondary" id="toggle-freeze-btn">暫停巡航 (Space)</button>
+          <button type="button" class="btn-secondary" id="trigger-boss-btn">啟動老闆鍵 (B)</button>
+        </div>
+      </section>
+
+      <!-- Theme & Mode Selector -->
+      <section class="drawer-group">
+        <div class="group-header">
+          <span class="group-title">偽裝主題與內容模式</span>
+        </div>
+        <div class="theme-grid" id="theme-grid">
+          <button type="button" class="theme-card active" data-mode="architecture" id="mode-btn-architecture">
+            <span class="theme-key">1</span>
+            <span class="theme-info">
+              <strong>系統架構報告</strong>
+              <small>Confluence / Wiki 風格</small>
+            </span>
+          </button>
+          <button type="button" class="theme-card" data-mode="bi" id="mode-btn-bi">
+            <span class="theme-key">2</span>
+            <span class="theme-info">
+              <strong>營運漏斗週報</strong>
+              <small>Notion / BI 報表風格</small>
+            </span>
+          </button>
+          <button type="button" class="theme-card" data-mode="logs" id="mode-btn-logs">
+            <span class="theme-key">3</span>
+            <span class="theme-info">
+              <strong>即時日誌監控</strong>
+              <small>Dark Mode / Terminal</small>
+            </span>
+          </button>
+          <button type="button" class="theme-card" data-mode="custom" id="mode-btn-custom">
+            <span class="theme-key">4</span>
+            <span class="theme-info">
+              <strong>自訂文本循環</strong>
+              <small id="custom-mode-sub">尚未載入文件</small>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Custom Text Import -->
+      <section class="drawer-group">
+        <div class="group-header">
+          <span class="group-title">自訂文本匯入（.txt / .md）</span>
+          <span class="group-badge">純前端本地讀取</span>
+        </div>
+        <textarea
+          id="custom-text-input"
+          class="custom-textarea"
+          rows="5"
+          placeholder="在此貼上 Markdown 或純文字內容，或直接將 .txt / .md 檔案拖曳至視窗任意處..."
+        ></textarea>
+        <div class="custom-actions">
+          <button type="button" class="btn-primary" id="apply-custom-btn">套用並循環閱讀</button>
+          <label class="btn-secondary file-upload-label" for="custom-file-input">
+            選擇檔案
+            <input type="file" id="custom-file-input" accept=".txt,.md,text/plain,text/markdown" hidden>
+          </label>
+          <button type="button" class="btn-ghost" id="clear-custom-btn">清除</button>
+        </div>
+        <div class="custom-meta-row">
+          <label class="toggle-row" for="persist-custom-toggle">
+            <input type="checkbox" id="persist-custom-toggle">
+            <span>暫存自訂文本於本機 localStorage（預設關閉）</span>
+          </label>
+          <span class="custom-feedback" id="custom-feedback"></span>
+        </div>
+      </section>
+
+      <!-- Behavior & Boss Key Options -->
+      <section class="drawer-group">
+        <div class="group-header">
+          <span class="group-title">擬真微互動設定</span>
+        </div>
+        <label class="toggle-row" for="highlight-toggle">
+          <input type="checkbox" id="highlight-toggle" checked>
+          <span>停頓思考時自動螢光筆標記關鍵句</span>
+        </label>
+        <div class="boss-style-row">
+          <span class="boss-style-label">老闆鍵偽裝畫面</span>
+          <div class="segmented-control">
+            <button type="button" class="seg-btn active" data-boss-style="maintenance" id="boss-style-503">503 系統維護</button>
+            <button type="button" class="seg-btn" data-boss-style="memo" id="boss-style-memo">空白備忘錄</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shortcut Cheatsheet -->
+      <section class="drawer-group">
+        <div class="group-header">
+          <span class="group-title">快捷鍵速查表</span>
+        </div>
+        <div class="shortcut-grid">
+          <div class="shortcut-item"><kbd>Space</kbd><span>凍結 / 恢復自動滾動</span></div>
+          <div class="shortcut-item"><kbd>S</kbd><span>展開 / 收合設定抽屜</span></div>
+          <div class="shortcut-item"><kbd>B</kbd> / <kbd>Esc</kbd><span>一鍵切換老闆鍵偽裝</span></div>
+          <div class="shortcut-item"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd><span>切換三種內建主題</span></div>
+          <div class="shortcut-item"><kbd>4</kbd><span>切換至已載入自訂文本</span></div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Full-Window Drag & Drop Overlay -->
+  <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+    <div class="drop-card">
+      <div class="drop-title">放開以載入本地文件</div>
+      <div class="drop-sub">支援 .md 與 .txt 檔案 · 全程於瀏覽器本機解析，不經過任何伺服器</div>
+    </div>
+  </div>
+
+  <!-- Boss Key Disguise Overlay -->
+  <div class="boss-overlay" id="boss-overlay" aria-hidden="true">
+    <!-- Mode 1: HTTP 503 Maintenance Notice -->
+    <div class="boss-screen boss-maintenance" id="boss-screen-maintenance">
+      <div class="maint-card">
+        <div class="maint-code">HTTP 503 · SERVICE TEMPORARILY UNAVAILABLE</div>
+        <h2 class="maint-heading">內部文件系統例行維護中</h2>
+        <p class="maint-desc">
+          核心知識庫節點目前正在執行排程索引重建與資料庫主從切換，部分文件暫時無法存取。預計於 15 分鐘內恢復正常連線，請稍後再試。
+        </p>
+        <div class="maint-details">
+          <div><span>Node</span><code>ap-east-doc-04.corp.internal</code></div>
+          <div><span>Request ID</span><code id="boss-req-id">req_9a82f4c10e7b</code></div>
+          <div><span>Timestamp</span><code id="boss-timestamp">2026-12-16T03:16:00Z</code></div>
+        </div>
+        <div class="maint-actions">
+          <button type="button" class="maint-btn" id="boss-fake-retry">重新檢查服務狀態</button>
+          <span class="maint-hint" id="boss-retry-msg"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode 2: Minimal Static Blank Memo -->
+    <div class="boss-screen boss-memo" id="boss-screen-memo" hidden>
+      <div class="memo-header">
+        <span class="memo-title">未命名會議備忘錄</span>
+        <span class="memo-date" id="boss-memo-date">2026/12/16</span>
+      </div>
+      <textarea
+        class="memo-pad"
+        id="boss-memo-pad"
+        placeholder="在此記錄待辦事項或會議筆記..."
+        spellcheck="false"
+      >- Q4 效能追蹤待確認項目
+- 與後端確認下週壓測排程
+- 整理跨部門需求單</textarea>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
