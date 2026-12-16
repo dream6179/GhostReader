@@ -12,6 +12,18 @@
   'use strict';
 
   // --------------------------------------------------------------------------
+  // Developer Info (Easy-to-edit metadata rendered in Settings Panel footer)
+  // --------------------------------------------------------------------------
+  const DEVELOPER_INFO = {
+    projectName: 'GhostReader',
+    subtitle: '擬真自動研讀終端',
+    version: 'v1.0.0',
+    author: 'dream6179',
+    websiteLabel: 'GitHub',
+    websiteUrl: 'https://github.com/dream6179/GhostReader'
+  };
+
+  // --------------------------------------------------------------------------
   // Configuration & Constants
   // --------------------------------------------------------------------------
   const CONFIG = {
@@ -95,11 +107,10 @@
   };
 
   // --------------------------------------------------------------------------
-  // Runtime State
+  // Runtime State (Defaults to FROZEN on initial page load)
   // --------------------------------------------------------------------------
   const state = {
-    engineState: STATES.READING,
-    previousStateBeforeBoss: STATES.READING,
+    engineState: STATES.FROZEN,
     mode: 'architecture',
     speed: 1.0,
     autoHighlight: true,
@@ -133,7 +144,7 @@
 
     // Wake Lock
     wakeLockSentinel: null,
-    wakeLockStatus: '待命'
+    wakeLockStatus: '已關閉'
   };
 
   // --------------------------------------------------------------------------
@@ -141,6 +152,7 @@
   // --------------------------------------------------------------------------
   const dom = {
     html: document.documentElement,
+    settingsTriggerBtn: document.getElementById('settings-trigger-btn'),
     topbarBreadcrumb: document.getElementById('topbar-breadcrumb'),
     topbarBadge: document.getElementById('topbar-badge'),
     topbarUpdated: document.getElementById('topbar-updated'),
@@ -151,7 +163,7 @@
     docHeroMeta: document.getElementById('doc-hero-meta'),
     docContent: document.getElementById('doc-content'),
 
-    stealthDotTrigger: document.getElementById('stealth-dot-trigger'),
+    stealthDotIndicator: document.getElementById('stealth-dot-indicator'),
     stealthDot: document.getElementById('stealth-dot'),
 
     drawerBackdrop: document.getElementById('drawer-backdrop'),
@@ -161,9 +173,10 @@
     drawerWakeLockStatus: document.getElementById('drawer-wakelock-status'),
     drawerDomCount: document.getElementById('drawer-dom-count'),
 
+    autoScrollToggle: document.getElementById('auto-scroll-toggle'),
+    autoScrollDesc: document.getElementById('autoscroll-desc'),
     speedSlider: document.getElementById('speed-slider'),
     speedReadout: document.getElementById('speed-readout'),
-    toggleFreezeBtn: document.getElementById('toggle-freeze-btn'),
     triggerBossBtn: document.getElementById('trigger-boss-btn'),
 
     themeGrid: document.getElementById('theme-grid'),
@@ -178,6 +191,12 @@
     highlightToggle: document.getElementById('highlight-toggle'),
     bossStyle503: document.getElementById('boss-style-503'),
     bossStyleMemo: document.getElementById('boss-style-memo'),
+
+    devProjectName: document.getElementById('dev-project-name'),
+    devVersion: document.getElementById('dev-version'),
+    devSubtitle: document.getElementById('dev-subtitle'),
+    devAuthor: document.getElementById('dev-author'),
+    devLink: document.getElementById('dev-link'),
 
     dropOverlay: document.getElementById('drop-overlay'),
     bossOverlay: document.getElementById('boss-overlay'),
@@ -1509,36 +1528,53 @@ sum(rate(http_requests_total{cluster="${ctx.region}"}[5m]))
   }
 
   // --------------------------------------------------------------------------
-  // Stealth HUD, Settings Drawer & Boss Key
+  // Stealth HUD, Settings Panel, Developer Info & Boss Key
   // --------------------------------------------------------------------------
+  function renderDeveloperInfo() {
+    dom.devProjectName.textContent = DEVELOPER_INFO.projectName;
+    dom.devVersion.textContent = DEVELOPER_INFO.version;
+    dom.devSubtitle.textContent = DEVELOPER_INFO.subtitle;
+    dom.devAuthor.textContent = DEVELOPER_INFO.author;
+    dom.devLink.textContent = DEVELOPER_INFO.websiteLabel;
+    dom.devLink.href = DEVELOPER_INFO.websiteUrl;
+  }
+
   function updateStatusIndicators() {
     const dot = dom.stealthDot;
     const pill = dom.drawerStatePill;
     dot.classList.remove('state-reading', 'state-manual', 'state-frozen');
     pill.classList.remove('is-manual', 'is-frozen');
 
+    const isAutoScrollEnabled = state.engineState !== STATES.FROZEN;
+    dom.autoScrollToggle.checked = isAutoScrollEnabled;
+
     if (state.engineState === STATES.FROZEN) {
       dot.classList.add('state-frozen');
       pill.classList.add('is-frozen');
-      pill.textContent = '已凍結';
-      dom.toggleFreezeBtn.textContent = '恢復巡航 (Space)';
+      pill.textContent = '已停止';
+      dom.autoScrollDesc.textContent = '目前為靜止狀態 · 可按 Space 鍵快速啟動';
+      dom.stealthDotIndicator.setAttribute('aria-label', '自動捲動已停止');
     } else if (state.engineState === STATES.MANUAL_OVERRIDE) {
       dot.classList.add('state-manual');
       pill.classList.add('is-manual');
       pill.textContent = '手動暫停 (3.5s後恢復)';
-      dom.toggleFreezeBtn.textContent = '凍結畫面 (Space)';
+      dom.autoScrollDesc.textContent = '偵測到手動捲動，3.5 秒無操作後自動恢復';
+      dom.stealthDotIndicator.setAttribute('aria-label', '手動介入暫停中');
     } else if (state.engineState === STATES.PAUSED_THINKING) {
       dot.classList.add('state-reading');
       pill.textContent = '巡航中 · 停頓思考';
-      dom.toggleFreezeBtn.textContent = '暫停巡航 (Space)';
+      dom.autoScrollDesc.textContent = '自動捲動啟用中 · 模擬停頓思考';
+      dom.stealthDotIndicator.setAttribute('aria-label', '自動捲動巡航中');
     } else if (state.engineState === STATES.RE_READING) {
       dot.classList.add('state-reading');
       pill.textContent = '巡航中 · 回溯重看';
-      dom.toggleFreezeBtn.textContent = '暫停巡航 (Space)';
+      dom.autoScrollDesc.textContent = '自動捲動啟用中 · 模擬回溯重看';
+      dom.stealthDotIndicator.setAttribute('aria-label', '自動捲動巡航中');
     } else {
       dot.classList.add('state-reading');
       pill.textContent = '巡航中';
-      dom.toggleFreezeBtn.textContent = '暫停巡航 (Space)';
+      dom.autoScrollDesc.textContent = '自動捲動啟用中 · 按 Space 鍵可即時停止';
+      dom.stealthDotIndicator.setAttribute('aria-label', '自動捲動巡航中');
     }
   }
 
@@ -1553,6 +1589,7 @@ sum(rate(http_requests_total{cluster="${ctx.region}"}[5m]))
     dom.settingsDrawer.classList.add('open');
     dom.drawerBackdrop.setAttribute('aria-hidden', 'false');
     dom.settingsDrawer.setAttribute('aria-hidden', 'false');
+    dom.settingsTriggerBtn.setAttribute('aria-expanded', 'true');
     updateTelemetry();
   }
 
@@ -1562,6 +1599,7 @@ sum(rate(http_requests_total{cluster="${ctx.region}"}[5m]))
     dom.settingsDrawer.classList.remove('open');
     dom.drawerBackdrop.setAttribute('aria-hidden', 'true');
     dom.settingsDrawer.setAttribute('aria-hidden', 'true');
+    dom.settingsTriggerBtn.setAttribute('aria-expanded', 'false');
   }
 
   function toggleDrawer() {
@@ -1583,15 +1621,9 @@ sum(rate(http_requests_total{cluster="${ctx.region}"}[5m]))
 
   function toggleBossKey() {
     if (!state.bossActive) {
-      // Activate Boss Key: immediately freeze every timer & disguise tab title
+      // Activate Boss Key: force auto-scroll OFF, freeze all timers, release Wake Lock & disguise tab
       state.bossActive = true;
-      state.previousStateBeforeBoss = state.engineState;
-      clearScrollTimers();
-      if (state.manualResumeTimer !== null) {
-        clearTimeout(state.manualResumeTimer);
-        state.manualResumeTimer = null;
-      }
-      releaseWakeLock();
+      enterFrozen();
       closeDrawer();
 
       // Refresh realistic maintenance metadata
@@ -1608,17 +1640,12 @@ sum(rate(http_requests_total{cluster="${ctx.region}"}[5m]))
           ? '503 Service Temporarily Unavailable'
           : '未命名會議備忘錄';
     } else {
-      // Deactivate Boss Key & restore previous state cleanly
+      // Deactivate Boss Key: stay safely frozen until user explicitly re-enables auto-scroll
       state.bossActive = false;
       dom.bossOverlay.classList.remove('active');
       dom.bossOverlay.setAttribute('aria-hidden', 'true');
       applyModeChrome(state.mode);
-
-      if (state.previousStateBeforeBoss === STATES.FROZEN) {
-        enterFrozen();
-      } else {
-        enterReading();
-      }
+      enterFrozen();
     }
   }
 
@@ -1626,20 +1653,32 @@ sum(rate(http_requests_total{cluster="${ctx.region}"}[5m]))
   // Event Listeners
   // --------------------------------------------------------------------------
   function bindEvents() {
-    // 1. Stealth dot & Drawer controls
-    dom.stealthDotTrigger.addEventListener('click', (e) => {
+    // 1. Top-left settings trigger & Drawer controls
+    dom.settingsTriggerBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleDrawer();
     });
     dom.drawerCloseBtn.addEventListener('click', closeDrawer);
     dom.drawerBackdrop.addEventListener('click', closeDrawer);
 
+    // Master Auto-Scroll Toggle (bidirectionally synced with Space key)
+    dom.autoScrollToggle.addEventListener('change', () => {
+      if (state.bossActive) {
+        dom.autoScrollToggle.checked = false;
+        return;
+      }
+      if (dom.autoScrollToggle.checked) {
+        enterReading();
+      } else {
+        enterFrozen();
+      }
+    });
+
     dom.speedSlider.addEventListener('input', () => {
       state.speed = parseFloat(dom.speedSlider.value) || 1.0;
       dom.speedReadout.textContent = `${state.speed.toFixed(1)}x`;
     });
 
-    dom.toggleFreezeBtn.addEventListener('click', toggleFreeze);
     dom.triggerBossBtn.addEventListener('click', toggleBossKey);
 
     // Theme switching cards
@@ -1721,20 +1760,23 @@ sum(rate(http_requests_total{cluster="${ctx.region}"}[5m]))
       { passive: true }
     );
 
-    // Sync TOC & ensure content runway even when user manually scrolls down fast
+    // Sync TOC & ensure content runway during manual scrolling (both MANUAL_OVERRIDE and FROZEN)
     window.addEventListener(
       'scroll',
       () => {
         if (state.bossActive) return;
         scheduleTocUpdate();
-        if (state.engineState === STATES.MANUAL_OVERRIDE) {
+        if (
+          state.engineState === STATES.MANUAL_OVERRIDE ||
+          state.engineState === STATES.FROZEN
+        ) {
           ensureEnoughContent();
         }
       },
       { passive: true }
     );
 
-    // Retry Wake Lock on first user interaction (some browsers require gesture)
+    // Retry Wake Lock on user interaction only when auto-scroll is active
     const retryWakeLockOnGesture = () => {
       if (!state.wakeLockSentinel && !state.bossActive && state.engineState !== STATES.FROZEN) {
         requestWakeLock();
@@ -1857,15 +1899,16 @@ sum(rate(http_requests_total{cluster="${ctx.region}"}[5m]))
   }
 
   // --------------------------------------------------------------------------
-  // Bootstrap
+  // Bootstrap (Starts in FROZEN state by default per specification)
   // --------------------------------------------------------------------------
   function init() {
+    renderDeveloperInfo();
     restoreCustomFromStorage();
     applyModeChrome('architecture');
     resetDocumentStream();
     bindEvents();
     registerServiceWorker();
-    enterReading();
+    enterFrozen();
   }
 
   init();

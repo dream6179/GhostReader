@@ -11,6 +11,22 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <!-- Discreet Top-Left Settings Trigger (low opacity at rest, brighter on hover) -->
+  <button
+    type="button"
+    class="settings-trigger-btn"
+    id="settings-trigger-btn"
+    aria-label="開啟或收合設定面板 (S)"
+    aria-controls="settings-drawer"
+    aria-expanded="false"
+    title="設定 (S)"
+  >
+    <svg class="settings-trigger-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
   <!-- Subtle authentic top document bar (read-only disguise) -->
   <header class="doc-topbar" id="doc-topbar">
     <div class="topbar-inner">
@@ -60,18 +76,18 @@
     </main>
   </div>
 
-  <!-- Minimalist Stealth Status Dot (6px visual dot, 0.35 opacity) -->
-  <button
-    type="button"
-    class="stealth-dot-trigger"
-    id="stealth-dot-trigger"
-    aria-label="開啟閱讀器設定面板"
-    title=""
+  <!-- Minimalist Pure Status Indicator Dot (bottom-right, 6px, opacity 0.35) -->
+  <div
+    class="stealth-dot-indicator"
+    id="stealth-dot-indicator"
+    role="status"
+    aria-live="polite"
+    aria-label="自動捲動已停止"
   >
-    <span class="stealth-dot state-reading" id="stealth-dot"></span>
-  </button>
+    <span class="stealth-dot state-frozen" id="stealth-dot"></span>
+  </div>
 
-  <!-- Hidden Settings Drawer -->
+  <!-- Left Settings Panel Drawer -->
   <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
   <aside
     class="settings-drawer"
@@ -85,19 +101,35 @@
       <div class="drawer-title-group">
         <h2 class="drawer-title">閱讀終端設定</h2>
         <div class="drawer-status-line">
-          <span class="status-pill" id="drawer-state-pill">巡航中</span>
-          <span class="status-meta" id="drawer-wakelock-status">防休眠：待命</span>
-          <span class="status-meta" id="drawer-dom-count">區塊：0</span>
+          <span class="status-pill is-frozen" id="drawer-state-pill">已停止</span>
+          <span class="status-meta" id="drawer-wakelock-status">防休眠：已關閉</span>
+          <span class="status-meta" id="drawer-dom-count">區塊：0/25</span>
         </div>
       </div>
       <button type="button" class="drawer-close" id="drawer-close-btn" aria-label="關閉設定面板">&times;</button>
     </div>
 
     <div class="drawer-body">
-      <!-- Playback Controls -->
+      <!-- 1. Auto-Scroll Master Toggle (Default OFF, synced with Space) -->
+      <section class="drawer-group">
+        <label class="autoscroll-card" for="auto-scroll-toggle">
+          <div class="autoscroll-copy">
+            <span class="autoscroll-title">自動捲動巡航</span>
+            <span class="autoscroll-desc" id="autoscroll-desc">目前為靜止狀態 · 可按 Space 鍵快速切換</span>
+          </div>
+          <span class="switch-control">
+            <input type="checkbox" id="auto-scroll-toggle" class="switch-input" aria-label="開啟或關閉自動捲動">
+            <span class="switch-track" aria-hidden="true">
+              <span class="switch-thumb"></span>
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <!-- 2. Reading Speed Multiplier -->
       <section class="drawer-group">
         <div class="group-header">
-          <span class="group-title">滾動速度倍率</span>
+          <span class="group-title">閱讀速度倍率</span>
           <span class="speed-readout" id="speed-readout">1.0x</span>
         </div>
         <input
@@ -115,13 +147,9 @@
           <span>1.0x 標準</span>
           <span>2.0x 速讀</span>
         </div>
-        <div class="drawer-inline-actions">
-          <button type="button" class="btn-secondary" id="toggle-freeze-btn">暫停巡航 (Space)</button>
-          <button type="button" class="btn-secondary" id="trigger-boss-btn">啟動老闆鍵 (B)</button>
-        </div>
       </section>
 
-      <!-- Theme & Mode Selector -->
+      <!-- 3. Theme Switcher & Custom Text Mode -->
       <section class="drawer-group">
         <div class="group-header">
           <span class="group-title">偽裝主題與內容模式</span>
@@ -187,10 +215,10 @@
         </div>
       </section>
 
-      <!-- Behavior & Boss Key Options -->
+      <!-- 4. Micro-Interaction & Boss Key Settings -->
       <section class="drawer-group">
         <div class="group-header">
-          <span class="group-title">擬真微互動設定</span>
+          <span class="group-title">擬真微互動與老闆鍵</span>
         </div>
         <label class="toggle-row" for="highlight-toggle">
           <input type="checkbox" id="highlight-toggle" checked>
@@ -203,6 +231,7 @@
             <button type="button" class="seg-btn" data-boss-style="memo" id="boss-style-memo">空白備忘錄</button>
           </div>
         </div>
+        <button type="button" class="btn-secondary" id="trigger-boss-btn">立即啟動老闆鍵 (B / Esc)</button>
       </section>
 
       <!-- Shortcut Cheatsheet -->
@@ -211,13 +240,26 @@
           <span class="group-title">快捷鍵速查表</span>
         </div>
         <div class="shortcut-grid">
-          <div class="shortcut-item"><kbd>Space</kbd><span>凍結 / 恢復自動滾動</span></div>
-          <div class="shortcut-item"><kbd>S</kbd><span>展開 / 收合設定抽屜</span></div>
+          <div class="shortcut-item"><kbd>Space</kbd><span>開啟 / 停止自動捲動</span></div>
+          <div class="shortcut-item"><kbd>S</kbd><span>展開 / 收合左上角設定面板</span></div>
           <div class="shortcut-item"><kbd>B</kbd> / <kbd>Esc</kbd><span>一鍵切換老闆鍵偽裝</span></div>
           <div class="shortcut-item"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd><span>切換三種內建主題</span></div>
           <div class="shortcut-item"><kbd>4</kbd><span>切換至已載入自訂文本</span></div>
         </div>
       </section>
+
+      <!-- 5. Developer Info Section (populated from top-level DEVELOPER_INFO in app.js) -->
+      <footer class="drawer-dev-info" id="developer-info-section">
+        <div class="dev-info-top">
+          <strong class="dev-project-name" id="dev-project-name">GhostReader</strong>
+          <span class="dev-version-badge" id="dev-version">v1.0.0</span>
+        </div>
+        <div class="dev-info-sub" id="dev-subtitle">擬真自動研讀終端</div>
+        <div class="dev-info-meta">
+          <span>Developer: <strong id="dev-author">dream6179</strong></span>
+          <a class="dev-link" id="dev-link" href="https://github.com/dream6179/GhostReader" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </footer>
     </div>
   </aside>
 
